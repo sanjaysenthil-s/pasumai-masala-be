@@ -83,12 +83,6 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 0,
-      validate: {
-        validator: function (value) {
-          return value < this.sellingPrice;
-        },
-        message: "Cost price should greater than Selling price",
-      },
     },
     quantityInStock: {
       type: Number,

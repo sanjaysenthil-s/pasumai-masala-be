@@ -3,7 +3,7 @@ const Category = require("../models/category.model");
 const { isValidName } = require("../utils/validation");
 const { generateSlug } = require("../utils/helper");
 const { userAllowedProductFields } = require("../utils/const");
-const { default: mongoose } = require("mongoose");
+const { mongoose } = require("mongoose");
 
 const getProducts = async (req, res, next) => {
   try {
@@ -12,7 +12,7 @@ const getProducts = async (req, res, next) => {
       isPublished: true,
     })
       .populate("category", "name slug")
-      .select("-costPrice -lowStockThreshold -productType");
+      .select("-costPrice -lowStockThreshold -productType -quantityInStock");
     res.status(200).json({
       success: true,
       message: "products fetched successfully",
@@ -25,18 +25,9 @@ const getProducts = async (req, res, next) => {
 
 const createProducts = async (req, res, next) => {
   try {
-    const {
-      name,
-      category,
-      packSize,
-      sellingPrice,
-      mrp,
-      costPrice,
-      isPublished,
-      isActive,
-    } = req.body;
-    const slug = generateSlug(name);
+    const { name, category, packSize, sellingPrice, mrp, costPrice } = req.body;
     const isValid = isValidName(name);
+    const slug = generateSlug(name);
     if (!isValid) {
       return res.status(400).json({
         success: false,
@@ -125,7 +116,10 @@ const updateProduct = async (req, res, next) => {
         message: "Invalid product id",
       });
     }
-    if (updatedData.name !== undefined) {
+    if (
+      updatedData.name !== undefined &&
+      typeof updatedData.name !== "string"
+    ) {
       if (!updatedData.name.trim()) {
         return res.status(400).json({
           success: false,
@@ -199,7 +193,7 @@ const updateProductStatus = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "product updated successfuly",
-      existingProduct,
+      product: existingProduct,
     });
   } catch (error) {
     next(error);

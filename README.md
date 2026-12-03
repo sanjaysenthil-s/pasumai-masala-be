@@ -16,16 +16,7 @@ A Node.js and Express REST API for managing product catalog data. It uses MongoD
    npm install
    ```
 
-2. Create a `.env` file in the project root:
-
-   ```env
-   PORT=5000
-   MONGO_URI=mongodb://127.0.0.1:27017/pasumai-masala
-   ```
-
-   Replace the MongoDB URI with the connection string for your database. Keep `.env` private; do not commit credentials.
-
-3. Start the server:
+2. Start the server:
 
    ```bash
    npm run dev
