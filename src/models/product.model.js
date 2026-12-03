@@ -73,12 +73,6 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 0,
-      validate: {
-        validator: function (value) {
-          return value <= this.mrp;
-        },
-        message: "Selling price cannot exceed MRP",
-      },
     },
     mrp: {
       type: Number,
