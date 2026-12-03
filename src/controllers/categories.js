@@ -1,5 +1,6 @@
-const Categories = require("../models/categorey.model");
-const { isValidCategories } = require("../utils/validation");
+const Categories = require("../models/category.model");
+const { isValidName } = require("../utils/validation");
+const { generateSlug } = require("../utils/helper");
 
 const getCategories = async (req, res, next) => {
   try {
@@ -18,8 +19,9 @@ const getCategories = async (req, res, next) => {
 
 const createCategories = async (req, res, next) => {
   try {
-    const { name, slug, description } = req.body;
-    const isValid = isValidCategories(name, slug);
+    const { name, description, image } = req.body;
+    const slug = generateSlug(name);
+    const isValid = isValidName(name);
     if (!isValid) {
       return res.status(400).json({
         success: false,
@@ -30,6 +32,7 @@ const createCategories = async (req, res, next) => {
       name: name,
       slug: slug,
       description: description,
+      image: image,
     });
     await createCategorey.save();
     res.status(201).json({

@@ -1,10 +1,14 @@
 const Products = require("../models/product.model");
-const Category = require("../models/categorey.model");
-const { isValidProducts } = require("../utils/validation");
+const Category = require("../models/category.model");
+const { isValidName } = require("../utils/validation");
+const { generateSlug } = require("../utils/helper");
 
 const getProducts = async (req, res, next) => {
   try {
-    const products = await Products.find({});
+    const products = await Products.find({ isActive: true }).populate(
+      "category",
+      "name slug",
+    );
     res.status(200).json({
       success: true,
       message: "products fetched successfully",
@@ -17,17 +21,9 @@ const getProducts = async (req, res, next) => {
 
 const createProducts = async (req, res, next) => {
   try {
-    const {
-      name,
-      slug,
-      description,
-      category,
-      images,
-      isPublished,
-      isActive,
-      productType,
-    } = req.body;
-    const isValid = isValidProducts(name, slug, productType);
+    const { name, category, packSize, sellingPrice, mrp, costPrice } = req.body;
+    const slug = generateSlug(name);
+    const isValid = isValidName(name);
     if (!isValid) {
       return res.status(400).json({
         success: false,
@@ -44,12 +40,11 @@ const createProducts = async (req, res, next) => {
     const result = await Products.create({
       name: name,
       slug: slug,
-      description: description,
       category: category,
-      images: images,
-      isPublished: isPublished,
-      isActive: isActive,
-      productType: productType,
+      packSize: packSize,
+      sellingPrice: sellingPrice,
+      mrp: mrp,
+      costPrice: costPrice,
     });
     res.status(201).json({
       success: true,

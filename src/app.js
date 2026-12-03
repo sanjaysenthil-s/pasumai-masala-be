@@ -1,21 +1,15 @@
 const express = require("express");
-const getProducts = require("./routes/products");
-const getCategories = require("./routes/categories");
-const createCategories = require("./routes/categories");
-const createProducts = require("./routes/products");
-const createProductVariant = require("./routes/productVariant");
-const getProductVariant = require("./routes/productVariant");
+const productRoutes = require("./routes/products");
+const categoryRoutes = require("./routes/categories");
+// const productVariantRoutes = require("./routes/productVariant");
 
 const app = express();
 
 app.use(express.json());
 
-app.use("/api/v1/getProducts", getProducts);
-app.use("/api/v1/getCategories", getCategories);
-app.use("/api/v1/getProductVariant", getProductVariant);
-app.use("/api/createCategories", createCategories);
-app.use("/api/v1/createProducts", createProducts);
-app.use("/api/v1/createProductVariant", createProductVariant);
+app.use("/api/v1/products", productRoutes);
+app.use("/api/v1/categories", categoryRoutes);
+// app.use("/api/v1/productVariant", productVariantRoutes);
 
 // 404 middleware
 app.use("/", (req, res) => {

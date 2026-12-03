@@ -1,4 +1,4 @@
-const ProductVariant = require("../models/productVariant.modal");
+const ProductVariant = require("../models/productVariant.model");
 const Product = require("../models/product.model");
 const { isValidProductVariant } = require("../utils/validation");
 
