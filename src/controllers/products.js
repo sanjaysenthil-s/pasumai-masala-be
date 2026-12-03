@@ -25,7 +25,17 @@ const getProducts = async (req, res, next) => {
 
 const createProducts = async (req, res, next) => {
   try {
-    const { name, category, packSize, sellingPrice, mrp, costPrice } = req.body;
+    const {
+      name,
+      category,
+      description,
+      images,
+      productType,
+      packSize,
+      sellingPrice,
+      mrp,
+      costPrice,
+    } = req.body;
     const isValid = isValidName(name);
     const slug = generateSlug(name);
     if (!isValid) {
@@ -49,8 +59,9 @@ const createProducts = async (req, res, next) => {
       sellingPrice: sellingPrice,
       mrp: mrp,
       costPrice: costPrice,
-      isPublished: isPublished,
-      isActive: isActive,
+      description: description,
+      images: images,
+      productType: productType,
     });
     res.status(201).json({
       success: true,
@@ -70,7 +81,7 @@ const getProductBySlug = async (req, res, next) => {
       isActive: true,
     })
       .populate("category", "name slug")
-      .select("-costPrice -lowStockThreshold -productType");
+      .select("-costPrice -lowStockThreshold -productType -quantityInStock");
     if (!product) {
       return res.status(404).json({
         success: false,
@@ -117,8 +128,8 @@ const updateProduct = async (req, res, next) => {
       });
     }
     if (
-      updatedData.name !== undefined &&
-      typeof updatedData.name !== "string"
+      typeof updatedData.name !== "string" &&
+      updatedData.name !== undefined
     ) {
       if (!updatedData.name.trim()) {
         return res.status(400).json({

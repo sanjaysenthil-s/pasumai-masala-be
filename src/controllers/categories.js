@@ -20,7 +20,6 @@ const getCategories = async (req, res, next) => {
 const createCategories = async (req, res, next) => {
   try {
     const { name, description, image } = req.body;
-    const slug = generateSlug(name);
     const isValid = isValidName(name);
     if (!isValid) {
       return res.status(400).json({
@@ -28,6 +27,7 @@ const createCategories = async (req, res, next) => {
         message: "Please provide a valid category name and slug",
       });
     }
+    const slug = generateSlug(name);
     const createCategorey = new Categories({
       name: name,
       slug: slug,
