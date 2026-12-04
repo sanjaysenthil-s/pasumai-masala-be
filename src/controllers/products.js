@@ -3,7 +3,7 @@ const Category = require("../models/category.model");
 const { isValidName } = require("../utils/validation");
 const { generateSlug } = require("../utils/helper");
 const { userAllowedProductFields } = require("../utils/const");
-const { mongoose } = require("mongoose");
+const mongoose = require("mongoose");
 
 const getProducts = async (req, res, next) => {
   try {
@@ -127,11 +127,8 @@ const updateProduct = async (req, res, next) => {
         message: "Invalid product id",
       });
     }
-    if (
-      typeof updatedData.name !== "string" &&
-      updatedData.name !== undefined
-    ) {
-      if (!updatedData.name.trim()) {
+    if (updatedData.name !== undefined) {
+      if (typeof updatedData.name !== "string" || !updatedData.name.trim()) {
         return res.status(400).json({
           success: false,
           message: "Product name cannot be empty",
