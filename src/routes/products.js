@@ -7,11 +7,25 @@ const {
   getProductBySlug,
   updateProduct,
   updateProductStatus,
+  addProductStock,
+  getInventory,
+  getLowStockProducts,
 } = require("../controllers/products");
+const { authMiddleware } = require("../middlewares/authMiddleware");
+const adminMiddleWare = require("../middlewares/adminMiddleware");
 
 router.get("/", getProducts);
+router.get("/low-stocks", getLowStockProducts);
+router.get("/inventory", getInventory);
 router.get("/:slug", getProductBySlug);
-router.post("/", createProducts);
-router.patch("/:id", updateProduct);
-router.patch("/:id/status", updateProductStatus);
+router.post("/", authMiddleware, adminMiddleWare, createProducts);
+router.patch("/:id", authMiddleware, adminMiddleWare, updateProduct);
+router.patch(
+  "/:id/status",
+  authMiddleware,
+  adminMiddleWare,
+  updateProductStatus,
+);
+router.patch("/:id/stock", authMiddleware, adminMiddleWare, addProductStock);
+
 module.exports = router;

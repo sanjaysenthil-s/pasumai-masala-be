@@ -4,6 +4,7 @@ const { isValidName } = require("../utils/validation");
 const { generateSlug } = require("../utils/helper");
 const { userAllowedProductFields } = require("../utils/const");
 const mongoose = require("mongoose");
+const Product = require("../models/product.model");
 
 const getProducts = async (req, res, next) => {
   try {
@@ -37,13 +38,13 @@ const createProducts = async (req, res, next) => {
       costPrice,
     } = req.body;
     const isValid = isValidName(name);
-    const slug = generateSlug(name);
     if (!isValid) {
       return res.status(400).json({
         success: false,
         message: "Enter valid Product data",
       });
     }
+    const slug = generateSlug(name);
     const categorey = await Category.findOne({ _id: category, isActive: true });
     if (!categorey) {
       return res.status(400).json({
@@ -208,10 +209,94 @@ const updateProductStatus = async (req, res, next) => {
   }
 };
 
+const addProductStock = async (req, res, next) => {
+  try {
+    const productId = req.params.id;
+    if (!mongoose.isObjectIdOrHexString(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product id",
+      });
+    }
+    const { quantity } = req.body;
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Quantity must be a positive integer",
+      });
+    }
+
+    const addStock = await Products.findByIdAndUpdate(
+      productId,
+      {
+        $inc: { quantityInStock: quantity },
+      },
+      { new: true },
+    );
+    if (!addStock) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+    res.status(200).json({
+      success: true,
+      message: "quantity updated successfully",
+      product: addStock,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getInventory = async (_req, res, next) => {
+  try {
+    const products = await Products.find()
+      .select(
+        "name slug images category quantityInStock lowStockThreshold sellingPrice mrp costPrice isActive isPublished",
+      )
+      .populate("category", "name slug")
+      .sort({ name: 1 });
+    res.status(200).json({
+      success: true,
+      message: "products fetched successfully",
+      products,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getLowStockProducts = async (_req, res, next) => {
+  try {
+    const products = await Products.find({
+      $expr: {
+        $lt: ["$quantityInStock", "$lowStockThreshold"],
+      },
+    })
+      .select(
+        "name slug images category quantityInStock lowStockThreshold isActive isPublished",
+      )
+      .populate("category", "name slug")
+      .sort({ quantityInStock: 1 });
+
+    res.status(200).json({
+      success: true,
+      message: "products fetched successfully",
+      products,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getProducts,
   createProducts,
   getProductBySlug,
   updateProduct,
   updateProductStatus,
+  addProductStock,
+  getInventory,
+  getLowStockProducts,
 };

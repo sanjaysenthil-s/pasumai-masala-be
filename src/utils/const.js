@@ -9,7 +9,11 @@ const userAllowedProductFields = [
   "mrp",
   "costPrice",
 ];
+const PAYMENT_METHOD = ["COD", "RAZORPAY"];
+const ROLE = ["CUSTOMER", "ADMIN"];
 
 module.exports = {
   userAllowedProductFields,
+  PAYMENT_METHOD,
+  ROLE,
 };
