@@ -7,7 +7,7 @@ const {
 } = require("../controllers/user");
 
 router.post("/signup", userRegistration);
-router.get("/login", userLogin);
-router.get("/logout", userLogout);
+router.post("/login", userLogin);
+router.post("/logout", userLogout);
 
 module.exports = router;

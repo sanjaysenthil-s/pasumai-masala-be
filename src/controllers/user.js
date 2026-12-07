@@ -6,8 +6,8 @@ const { isValidUserData, isValidLogin } = require("../utils/validation");
 const userRegistration = async (req, res, next) => {
   try {
     const { name, email, phone, password } = req.body;
-    const isValidData = isValidUserData(name, email, phone, password);
-    console.log(name, email, phone, password);
+    const normalizedEmail = email.trim().toLowerCase();
+    const isValidData = isValidUserData(name, normalizedEmail, phone, password);
     if (!isValidData) {
       return res.status(400).json({
         success: false,
@@ -16,7 +16,7 @@ const userRegistration = async (req, res, next) => {
     }
 
     const existingUser = await User.findOne({
-      $or: [{ email: email }, { phone: phone }],
+      $or: [{ email: normalizedEmail }, { phone: phone }],
     });
     if (existingUser) {
       return res.status(409).json({
@@ -27,7 +27,7 @@ const userRegistration = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const createUser = new User({
       name,
-      email,
+      normalizedEmail,
       phone,
       password: hashedPassword,
     });
@@ -90,7 +90,7 @@ const userLogin = async (req, res, next) => {
       message: `${user.name} login successfully`,
       user: {
         name: user.name,
-        emailL: user.email,
+        emaill: user.email,
         role: user.role,
       },
     });
@@ -102,7 +102,7 @@ const userLogin = async (req, res, next) => {
 const userLogout = async (_req, res, next) => {
   try {
     res.clearCookie("token", {
-      hhtpOnly: true,
+      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
     });

@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      lowerCase: true,
+      lowercase: true,
       validate: {
         validator: (value) => validator.isEmail(value),
         message: "Please enter a valid email address",

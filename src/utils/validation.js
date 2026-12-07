@@ -32,13 +32,11 @@ const isValidUserData = (name, email, phone, password) => {
 };
 
 const isValidLogin = (email, password) => {
+  if (typeof email !== "string" || typeof password === "string") {
+    return false;
+  }
   email = email.trim().toLowerCase();
-  return (
-    typeof email === "string" &&
-    validator.isEmail(email) &&
-    typeof password === "string" &&
-    validator.isStrongPassword(password)
-  );
+  return validator.isEmail(email) && password.length > 0;
 };
 module.exports = {
   isValidName,

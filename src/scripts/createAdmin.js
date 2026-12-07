@@ -27,7 +27,7 @@ const createAdmin = async () => {
       throw new Error("A user with this email or phone already exists");
     }
 
-    const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const admin = new User({
       name,
@@ -45,6 +45,7 @@ const createAdmin = async () => {
     });
   } catch (error) {
     console.error("Admin creation failed:", error.message);
+    process.exitCode = 1;
   } finally {
     // Close the database connection
     const mongoose = require("mongoose");
