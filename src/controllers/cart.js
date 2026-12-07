@@ -92,7 +92,7 @@ const createCart = async (req, res, next) => {
 const getCartData = async (req, res, next) => {
   try {
     const userId = req.user_id;
-    const cartData = await Cart.find({ user: userId }).populate(
+    const cartData = await Cart.findOne({ user: userId }).populate(
       "items.product",
       "name images",
     );
@@ -157,7 +157,7 @@ const updateCartQuantity = async (req, res, next) => {
         message: "Requested quantity exceeds available stock",
       });
     }
-    existingProduct.quantity += quantity;
+    existingProduct.quantity = quantity;
     await cart.save();
     return res.status(200).json({
       success: true,

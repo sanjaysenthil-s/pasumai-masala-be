@@ -43,7 +43,11 @@ const isValidLogin = (email, password) => {
 const isValidCart = (id, quantity) => {
   if (!mongoose.isObjectIdOrHexString(id)) {
     return false;
-  } else if (typeof quantity !== "number" || quantity <= 0) {
+  } else if (
+    typeof quantity !== "number" ||
+    !Number.isInteger(quantity) ||
+    quantity <= 0
+  ) {
     return false;
   } else {
     return true;
