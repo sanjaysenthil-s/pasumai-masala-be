@@ -6,14 +6,14 @@ const { isValidUserData, isValidLogin } = require("../utils/validation");
 const userRegistration = async (req, res, next) => {
   try {
     const { name, email, phone, password } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
-    const isValidData = isValidUserData(name, normalizedEmail, phone, password);
+    const isValidData = isValidUserData(name, email, phone, password);
     if (!isValidData) {
       return res.status(400).json({
         success: false,
         message: "send a valid user data",
       });
     }
+    const normalizedEmail = email.trim().toLowerCase();
 
     const existingUser = await User.findOne({
       $or: [{ email: normalizedEmail }, { phone: phone }],
@@ -27,7 +27,7 @@ const userRegistration = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const createUser = new User({
       name,
-      normalizedEmail,
+      email: normalizedEmail,
       phone,
       password: hashedPassword,
     });
@@ -90,7 +90,7 @@ const userLogin = async (req, res, next) => {
       message: `${user.name} login successfully`,
       user: {
         name: user.name,
-        emaill: user.email,
+        email: user.email,
         role: user.role,
       },
     });
@@ -108,7 +108,7 @@ const userLogout = async (_req, res, next) => {
     });
     return res.status(200).json({
       success: true,
-      message: "logut successfully",
+      message: "Logut successfully",
     });
   } catch (error) {
     next(error);
