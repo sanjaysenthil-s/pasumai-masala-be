@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const validator = require("validator");
 const isValidName = (name) => {
   return typeof name === "string" && name.trim().length > 0;
@@ -38,9 +39,20 @@ const isValidLogin = (email, password) => {
   email = email.trim().toLowerCase();
   return validator.isEmail(email) && password.length > 0;
 };
+
+const isValidCart = (id, quantity) => {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return false;
+  } else if (typeof quantity !== "number" || quantity <= 0) {
+    return false;
+  } else {
+    return true;
+  }
+};
 module.exports = {
   isValidName,
   isValidProductVariant,
   isValidUserData,
   isValidLogin,
+  isValidCart,
 };
