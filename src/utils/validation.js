@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
+
 const isValidName = (name) => {
   return typeof name === "string" && name.trim().length > 0;
 };
@@ -8,17 +9,22 @@ const isValidProductVariant = (slug) => {
   return typeof slug === "string" && slug.trim().length > 0;
 };
 
-const isValidUserData = (name, email, phone, password) => {
-  if (
+const isValidUserName = (name) => {
+  return (
     typeof name !== "string" ||
     name.trim().length < 2 ||
     name.trim().length > 30
-  ) {
+  );
+};
+
+const isValidUserPhone = (phone) => {
+  return typeof phone !== "string" || !validator.isMobilePhone(phone, "en-IN");
+};
+
+const isValidUserData = (name, email, phone, password) => {
+  if (!isValidUserName) {
     return false;
-  } else if (
-    typeof phone !== "string" ||
-    !validator.isMobilePhone(phone, "en-IN")
-  ) {
+  } else if (!isValidUserPhone) {
     return false;
   } else if (typeof email !== "string" || !validator.isEmail(email)) {
     return false;
@@ -53,10 +59,23 @@ const isValidCart = (id, quantity) => {
     return true;
   }
 };
+
+const isValidUserFieldsToUpdate = (reqBody) => {
+  const allowedFields = ["name", "phone"];
+  return (
+    Object.keys(reqBody).length > 0 &&
+    Object.keys(reqBody).every((field) => allowedFields.includes(field))
+  );
+};
+
 module.exports = {
   isValidName,
   isValidProductVariant,
   isValidUserData,
   isValidLogin,
   isValidCart,
+  isValidUserFieldsToUpdate,
+  isValidName,
+  isValidUserName,
+  isValidUserPhone,
 };

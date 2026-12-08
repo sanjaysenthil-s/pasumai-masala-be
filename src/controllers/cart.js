@@ -97,7 +97,7 @@ const getCartData = async (req, res, next) => {
       "name images",
     );
     if (!cartData) {
-      return res.status(404).json({
+      return res.status(200).json({
         success: false,
         message: "cart is empty",
       });
@@ -162,6 +162,7 @@ const updateCartQuantity = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Product added successfully",
+      cart,
     });
   } catch (error) {
     next(error);

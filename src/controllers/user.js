@@ -1,7 +1,13 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/user.model");
-const { isValidUserData, isValidLogin } = require("../utils/validation");
+const {
+  isValidUserData,
+  isValidLogin,
+  isValidUserFieldsToUpdate,
+  isValidUserName,
+  isValidUserPhone,
+} = require("../utils/validation");
 
 const userRegistration = async (req, res, next) => {
   try {
@@ -115,8 +121,82 @@ const userLogout = async (_req, res, next) => {
   }
 };
 
+const getUserProfile = async (req, res, next) => {
+  try {
+    const userId = req.user_id;
+    const user = await User.findById({ _id: userId }).select(
+      "name phone email address role",
+    );
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "No user found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "User profile fetched successfully",
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateUserProfile = async (req, res, next) => {
+  try {
+    const userId = req.user_id;
+    const isValidFields = isValidUserFieldsToUpdate(req.body);
+    if (!isValidFields) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported fields provided",
+      });
+    }
+    const { name, phone } = req.body;
+    const updatedField = {};
+    if (name !== undefined) {
+      if (!isValidUserName(name)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid name",
+        });
+      }
+      updatedField.name = name;
+    }
+    if (phone !== undefined) {
+      if (!isValidUserPhone(phone)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid phone number",
+        });
+      }
+      updatedField.phone = phone;
+    }
+    const user = await User.findByIdAndUpdate({ _id: userId }, updatedField, {
+      new: true,
+      runValidators: true,
+    }).select("name phone email address role");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "No user found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "User profile updated successfully",
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   userRegistration,
   userLogin,
   userLogout,
+  getUserProfile,
+  updateUserProfile,
 };

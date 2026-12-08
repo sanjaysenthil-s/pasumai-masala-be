@@ -154,4 +154,44 @@ const createOrder = async (req, res, next) => {
   }
 };
 
-module.exports = { createOrder };
+const getCustomerOrderHistory = async (req, res, next) => {
+  try {
+    const userId = req.user_id;
+    const page = Number(req.query.page) ?? 1;
+    const limit = 10;
+    if (!Number.isInteger(page) || page < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid page number",
+      });
+    }
+    const skip = (page - 1) * limit;
+    const [order, totalOrders] = await promise.all([
+      Order.find({ user: userId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .select("totalAmount paymentStatus orderStatus"),
+      Order.countDocuments({ user: userId }),
+    ]);
+
+    const totalPages = Math.ceil(totalOrders / limit);
+    const pagination = {
+      currentPage: page,
+      limit,
+      totalOrders,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    };
+    return res.status(200).json({
+      success: true,
+      message: "order history fetched successfully",
+      order,
+      pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+module.exports = { createOrder, getCustomerOrderHistory };
