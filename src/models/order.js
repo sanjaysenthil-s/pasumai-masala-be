@@ -1,5 +1,9 @@
 const mongoose = require("mongoose");
-const { PAYMENT_METHOD } = require("../utils/const");
+const {
+  PAYMENT_METHOD,
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+} = require("../utils/const");
 
 const itemSchema = new mongoose.Schema({
   product: {
@@ -91,12 +95,12 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ["PENDING", "PAID", "FAILED", "REFUNDED"],
+      enum: PAYMENT_STATUS,
       default: "PENDING",
     },
     orderStatus: {
       type: String,
-      enum: ["PLACED", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"],
+      enum: ORDER_STATUS,
       default: "PLACED",
     },
   },

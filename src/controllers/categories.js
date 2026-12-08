@@ -1,4 +1,4 @@
-const Categories = require("../models/category.model");
+const Categories = require("../models/category");
 const { isValidName } = require("../utils/validation");
 const { generateSlug } = require("../utils/helper");
 

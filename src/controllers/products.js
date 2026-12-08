@@ -1,10 +1,9 @@
-const Products = require("../models/product.model");
-const Category = require("../models/category.model");
+const Products = require("../models/product");
+const Category = require("../models/category");
 const { isValidName } = require("../utils/validation");
 const { generateSlug } = require("../utils/helper");
 const { userAllowedProductFields } = require("../utils/const");
 const mongoose = require("mongoose");
-const Product = require("../models/product.model");
 
 const getProducts = async (req, res, next) => {
   try {

@@ -1,5 +1,5 @@
-const Product = require("../models/product.model");
-const Cart = require("../models/cart.model");
+const Product = require("../models/product");
+const Cart = require("../models/cart");
 const { isValidCart } = require("../utils/validation");
 const mongoose = require("mongoose");
 

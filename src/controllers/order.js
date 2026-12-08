@@ -1,34 +1,63 @@
 const mongoose = require("mongoose");
-const Product = require("../models/product.model");
-const Order = require("../models/order.model");
-const { PAYMENT_METHOD } = require("../utils/const");
+const Product = require("../models/product");
+const Order = require("../models/order");
+const {
+  PAYMENT_METHOD,
+  ORDER_STATUS,
+  allowedTransitionsOfOrderStatus,
+} = require("../utils/const");
+const Cart = require("../models/cart");
 
 const createOrder = async (req, res, next) => {
   let session;
   try {
-    const { items, shippingAddress, paymentMethod } = req.body;
     const userId = req.user_id;
+    const { paymentMethod } = req.body;
+
     if (!PAYMENT_METHOD.includes(paymentMethod)) {
       return res.status(400).json({
         success: false,
         message: "Invalid payment method",
       });
     }
-    const productMap = new Map();
-    if (!Array.isArray(items) || items.length === 0) {
+
+    session = await mongoose.startSession();
+    session.startTransaction();
+
+    const cart = await Cart.findOne({ user: userId })
+      .populate("user", "name address")
+      .session(session);
+
+    if (!cart) {
+      return res.status(400).json({
+        success: false,
+        message: "cart not found",
+      });
+    }
+
+    if (!cart.user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (!Array.isArray(cart.items) || cart.items.length === 0) {
       return res.status(400).json({
         success: false,
         message: "Order must contain at least one item",
       });
     }
-    for (const item of items) {
-      if (!item || typeof item !== "object" || Array.isArray(item)) {
+
+    const productMap = new Map();
+    for (const item of cart.items) {
+      if (!item || typeof item !== "object") {
         return res.status(400).json({
           success: false,
           message: "Invalid order item",
         });
       }
-      if (!mongoose.isObjectIdOrHexString(item.productId)) {
+      if (!mongoose.isObjectIdOrHexString(item.product)) {
         return res.status(400).json({
           success: false,
           message: "Invalid product ID",
@@ -40,15 +69,13 @@ const createOrder = async (req, res, next) => {
           message: "Quantity must be a positive integer",
         });
       }
+
+      const productId = item.product.toString();
       //merge duplicates
-      if (productMap.has(item.productId)) {
-        productMap.set(
-          item.productId,
-          productMap.get(item.productId) + item.quantity,
-        );
-      } else {
-        productMap.set(item.productId, item.quantity);
-      }
+      productMap.set(
+        productId,
+        (productMap.get(productId) || 0) + item.quantity,
+      );
     }
     const productData = Array.from(productMap, ([productId, quantity]) => ({
       productId,
@@ -59,7 +86,7 @@ const createOrder = async (req, res, next) => {
       _id: {
         $in: productIds,
       },
-    });
+    }).session(session);
     // don't trust db as return same no product for same no of product id's
     if (productIds.length !== products.length) {
       return res.status(404).json({
@@ -101,8 +128,7 @@ const createOrder = async (req, res, next) => {
       };
       orderItems.push(orderItem);
     }
-    session = await mongoose.startSession();
-    session.startTransaction();
+
     for (const item of productData) {
       const updateProduct = await Product.findOneAndUpdate(
         {
@@ -128,12 +154,16 @@ const createOrder = async (req, res, next) => {
     const order = new Order({
       user: userId,
       items: orderItems,
-      shippingAddress: shippingAddress,
+      shippingAddress: cart.user.address,
       subtotal: subTotal,
       deliveryCharge: deliveryCharge,
       totalAmount: total,
       paymentMethod,
     });
+
+    //clear cart
+    cart.items = [];
+    await cart.save({ session });
     await order.save({ session });
     await session.commitTransaction();
 
@@ -157,7 +187,7 @@ const createOrder = async (req, res, next) => {
 const getCustomerOrderHistory = async (req, res, next) => {
   try {
     const userId = req.user_id;
-    const page = Number(req.query.page) ?? 1;
+    const page = Number(req.query.page) || 1;
     const limit = 10;
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
@@ -166,7 +196,7 @@ const getCustomerOrderHistory = async (req, res, next) => {
       });
     }
     const skip = (page - 1) * limit;
-    const [order, totalOrders] = await promise.all([
+    const [order, totalOrders] = await Promise.all([
       Order.find({ user: userId })
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -194,4 +224,243 @@ const getCustomerOrderHistory = async (req, res, next) => {
     next(error);
   }
 };
-module.exports = { createOrder, getCustomerOrderHistory };
+
+const cancelAnOrder = async (req, res, next) => {
+  let session;
+  try {
+    const userId = req.user_id;
+    const orderId = req.params.orderId;
+
+    if (!mongoose.isObjectIdOrHexString(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID",
+      });
+    }
+
+    session = await mongoose.startSession();
+    session.startTransaction();
+
+    const order = await Order.findOneAndUpdate(
+      {
+        _id: orderId,
+        user: userId,
+        orderStatus: "PLACED",
+      },
+      {
+        $set: {
+          orderStatus: "CANCELLED",
+        },
+      },
+      { new: true, runValidators: true, session },
+    );
+    if (!order) {
+      const error = new Error("Order cannot be cancelled");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (!Array.isArray(order.items) && order.items.length === 0) {
+      const error = new Error("Order cannot be cancelled");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    for (const item of order.items) {
+      if (
+        !item.product ||
+        !mongoose.isObjectIdOrHexString(item.product) ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity <= 0
+      ) {
+        const error = new Error("Invalid order item data");
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+
+    for (const item of order.items) {
+      const updateStock = await Product.findOneAndUpdate(
+        { _id: item.product },
+        { $inc: { quantityInStock: item.quantity } },
+        {
+          session,
+        },
+      );
+      if (!updateStock) {
+        const error = new Error("Product not found");
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+    order.orderStatus = "CANCELLED";
+    await order.save({ session });
+    await session.commitTransaction();
+    return res.status(200).json({
+      success: true,
+      message: "order cancelled succesfully",
+    });
+  } catch (error) {
+    if (session?.inTransaction()) {
+      await session.abortTransaction();
+    }
+    next(error);
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
+  }
+};
+
+const getOrderDetails = async (req, res, next) => {
+  try {
+    const userId = req.user_id;
+    const { orderId } = req.params;
+    if (!mongoose.isObjectIdOrHexString(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Order Id is not valid",
+      });
+    }
+    const filter = { _id: orderId };
+    if (req.role !== "ADMIN") {
+      filter.user = userId;
+    }
+    const order = await Order.findOne(filter)
+      .populate("items.product", "name quantity price")
+      .select(
+        "items totalAmount paymentMethod paymentStatus orderStatus shippingAddress",
+      );
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "no orders found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Order details fetched successfully",
+      order,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAllOrders = async (req, res, next) => {
+  try {
+    const limit = 10;
+    const page = req.query.page || 1;
+    if (!Number.isInteger(page)) {
+      return res.status(400).json({
+        success: false,
+        message: "page is not valid number",
+      });
+    }
+    const skip = (page - 1) * limit;
+
+    const [orders, totalOrders] = await Promise.all(
+      Order.find()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("user", "name email"),
+      Order.countDocuments(),
+    );
+
+    const totalPages = totalOrders / limit;
+
+    if (orders.length === 0) {
+      return res.status(200).json({
+        success: true,
+        message: "no orders available",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "orders fetched successfully",
+      orders,
+      pagination: {
+        currentPage: page,
+        totalOrders,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updatedOrderStatus = async (req, res, next) => {
+  try {
+    const { orderId } = req.params;
+    const { status } = req.body;
+
+    if (!mongoose.isObjectIdOrHexString(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid orderId",
+      });
+    }
+    if (!ORDER_STATUS.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `${status} is not valid order status`,
+      });
+    }
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+    const currentstatus = order.orderStatus;
+
+    const isAllowed =
+      allowedTransitionsOfOrderStatus[currentstatus].includes(status);
+    if (!isAllowed) {
+      return res.status(400).json({
+        success: false,
+        message: `${status} is not allowed to update`,
+      });
+    }
+    const updateStatus = await Order.findByIdAndUpdate(
+      {
+        _id: orderId,
+        orderStatus: currentstatus,
+      },
+      {
+        $set: {
+          orderStatus: status,
+        },
+      },
+      { new: true, runValidators: true },
+    );
+
+    if (!updatedOrder) {
+      return res.status(409).json({
+        success: false,
+        message: "Order status changed by another request. Please retry.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "status updated successfully",
+      updateStatus,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+module.exports = {
+  createOrder,
+  getCustomerOrderHistory,
+  cancelAnOrder,
+  getOrderDetails,
+  getAllOrders,
+  updatedOrderStatus,
+};

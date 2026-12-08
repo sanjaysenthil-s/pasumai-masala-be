@@ -11,20 +11,20 @@ const isValidProductVariant = (slug) => {
 
 const isValidUserName = (name) => {
   return (
-    typeof name !== "string" ||
-    name.trim().length < 2 ||
-    name.trim().length > 30
+    typeof name === "string" &&
+    name.trim().length > 2 &&
+    name.trim().length <= 30
   );
 };
 
 const isValidUserPhone = (phone) => {
-  return typeof phone !== "string" || !validator.isMobilePhone(phone, "en-IN");
+  return typeof phone === "string" && validator.isMobilePhone(phone, "en-IN");
 };
 
 const isValidUserData = (name, email, phone, password) => {
-  if (!isValidUserName) {
+  if (!isValidUserName(name)) {
     return false;
-  } else if (!isValidUserPhone) {
+  } else if (!isValidUserPhone(phone)) {
     return false;
   } else if (typeof email !== "string" || !validator.isEmail(email)) {
     return false;
