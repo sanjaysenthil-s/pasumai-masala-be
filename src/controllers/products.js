@@ -36,6 +36,7 @@ const createProducts = async (req, res, next) => {
       mrp,
       costPrice,
     } = req.body;
+    // TODO: need complete validation
     const isValid = isValidName(name);
     if (!isValid) {
       return res.status(400).json({
@@ -75,8 +76,10 @@ const createProducts = async (req, res, next) => {
 
 const getProductBySlug = async (req, res, next) => {
   try {
+    const { slug } = req.params; //TODO: add validations
+
     const product = await Products.findOne({
-      slug: req.params.slug,
+      slug: slug,
       isPublished: true,
       isActive: true,
     })
@@ -100,7 +103,7 @@ const getProductBySlug = async (req, res, next) => {
 
 const updateProduct = async (req, res, next) => {
   try {
-    const id = req.params.id;
+    const { id } = req.params;
     const updatedData = {};
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
@@ -168,7 +171,7 @@ const updateProduct = async (req, res, next) => {
 
 const updateProductStatus = async (req, res, next) => {
   try {
-    const id = req.params.id;
+    const { id } = req.params;
     const { status } = req.body;
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
@@ -230,7 +233,7 @@ const addProductStock = async (req, res, next) => {
       {
         $inc: { quantityInStock: quantity },
       },
-      { new: true },
+      { new: true, runValidators: true },
     );
     if (!addStock) {
       return res.status(404).json({

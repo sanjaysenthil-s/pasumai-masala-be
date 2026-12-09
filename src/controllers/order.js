@@ -25,7 +25,7 @@ const createOrder = async (req, res, next) => {
     session.startTransaction();
 
     const cart = await Cart.findOne({ user: userId })
-      .populate("user", "name address")
+      .populate("user", "name phone address")
       .session(session);
 
     if (!cart) {
@@ -151,10 +151,18 @@ const createOrder = async (req, res, next) => {
     const subTotal = orderItems.reduce((acc, item) => acc + item.total, 0);
     const deliveryCharge = subTotal >= 500 ? 0 : 40;
     const total = subTotal + deliveryCharge;
+    const shippingAddress = {
+      name: cart.user.name,
+      phone: cart.user.phone,
+      addressLine: cart.user.address.addressLine,
+      city: cart.user.address.district,
+      state: cart.user.address.state,
+      pincode: cart.user.address.pincode,
+    };
     const order = new Order({
       user: userId,
       items: orderItems,
-      shippingAddress: cart.user.address,
+      shippingAddress,
       subtotal: subTotal,
       deliveryCharge: deliveryCharge,
       totalAmount: total,
@@ -260,7 +268,7 @@ const cancelAnOrder = async (req, res, next) => {
       throw error;
     }
 
-    if (!Array.isArray(order.items) && order.items.length === 0) {
+    if (!Array.isArray(order.items) || order.items.length === 0) {
       const error = new Error("Order cannot be cancelled");
       error.statusCode = 400;
       throw error;
@@ -327,7 +335,7 @@ const getOrderDetails = async (req, res, next) => {
       filter.user = userId;
     }
     const order = await Order.findOne(filter)
-      .populate("items.product", "name quantity price")
+      .populate("items.product", "name")
       .select(
         "items totalAmount paymentMethod paymentStatus orderStatus shippingAddress",
       );
@@ -350,7 +358,7 @@ const getOrderDetails = async (req, res, next) => {
 const getAllOrders = async (req, res, next) => {
   try {
     const limit = 10;
-    const page = req.query.page || 1;
+    const page = Number(req.query.page) || 1;
     if (!Number.isInteger(page)) {
       return res.status(400).json({
         success: false,
@@ -359,16 +367,16 @@ const getAllOrders = async (req, res, next) => {
     }
     const skip = (page - 1) * limit;
 
-    const [orders, totalOrders] = await Promise.all(
+    const [orders, totalOrders] = await Promise.all([
       Order.find()
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate("user", "name email"),
       Order.countDocuments(),
-    );
+    ]);
 
-    const totalPages = totalOrders / limit;
+    const totalPages = Math.ceil(totalOrders / limit);
 
     if (orders.length === 0) {
       return res.status(200).json({
@@ -427,7 +435,7 @@ const updatedOrderStatus = async (req, res, next) => {
         message: `${status} is not allowed to update`,
       });
     }
-    const updateStatus = await Order.findByIdAndUpdate(
+    const updateStatus = await Order.findByOneAndUpdate(
       {
         _id: orderId,
         orderStatus: currentstatus,

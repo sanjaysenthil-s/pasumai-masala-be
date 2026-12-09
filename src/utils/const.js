@@ -14,6 +14,7 @@ const PAYMENT_METHOD = ["COD", "RAZORPAY"];
 const ROLE = ["CUSTOMER", "ADMIN"];
 const ORDER_STATUS = [
   "PLACED",
+  "PROCESSING",
   "CONFIRMED",
   "SHIPPED",
   "DELIVERED",
