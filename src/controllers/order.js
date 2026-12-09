@@ -334,11 +334,9 @@ const getOrderDetails = async (req, res, next) => {
     if (req.role !== "ADMIN") {
       filter.user = userId;
     }
-    const order = await Order.findOne(filter)
-      .populate("items.product", "name")
-      .select(
-        "items totalAmount paymentMethod paymentStatus orderStatus shippingAddress",
-      );
+    const order = await Order.findOne(filter).select(
+      "items totalAmount paymentMethod paymentStatus orderStatus shippingAddress",
+    );
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -358,8 +356,8 @@ const getOrderDetails = async (req, res, next) => {
 const getAllOrders = async (req, res, next) => {
   try {
     const limit = 10;
-    const page = Number(req.query.page) || 1;
-    if (!Number.isInteger(page)) {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
         success: false,
         message: "page is not valid number",
@@ -435,7 +433,7 @@ const updatedOrderStatus = async (req, res, next) => {
         message: `${status} is not allowed to update`,
       });
     }
-    const updateStatus = await Order.findByOneAndUpdate(
+    const updateStatus = await Order.findOneAndUpdate(
       {
         _id: orderId,
         orderStatus: currentstatus,
